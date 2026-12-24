@@ -1,0 +1,590 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DELTA | دلتا الزراعية</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Cairo', 'system-ui', 'sans-serif'] },
+          colors: {
+            brandDark: '#042f22',
+            brandMid: '#064e3b',
+            brandLight: '#0f766e',
+            gold: '#d4af37',
+            goldSoft: '#f3e5ab'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Cairo', system-ui, sans-serif;
+      background-color: #f0f5f1;
+      background-image:
+        radial-gradient(circle at 10% 10%, rgba(16, 185, 129, 0.09) 0%, transparent 45%),
+        radial-gradient(circle at 90% 90%, rgba(212, 175, 55, 0.11) 0%, transparent 45%),
+        url("data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M36 10c9 9 13 20 13 31-11 0-22-4-31-13 0-11 7-18 18-18z' fill='%23064e3b' fill-opacity='0.04'/%3E%3C/svg%3E");
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .card-lux {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(6, 78, 59, 0.14);
+      box-shadow: 0 8px 22px -8px rgba(4, 47, 34, 0.13);
+    }
+    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+  </style>
+</head>
+<body class="text-slate-800 pb-10">
+
+  <!-- Toast Container -->
+  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-[150] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- Modal Container -->
+  <div id="modal-bg" class="fixed inset-0 z-[120] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 overflow-y-auto"></div>
+
+  <!-- Activation / Lock Screen -->
+  <div id="lock-screen" class="fixed inset-0 z-[140] hidden flex-col items-center justify-center p-4 bg-gradient-to-br from-brandDark via-brandMid to-emerald-950 text-white">
+    <div class="w-full max-w-md bg-white/10 backdrop-blur-xl border border-amber-300/40 rounded-3xl p-6 shadow-2xl text-center">
+      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-brandDark flex items-center justify-center font-black text-3xl shadow-lg">Δ</div>
+      <h1 class="text-2xl font-black text-amber-200 tracking-wide">DELTA</h1>
+      <p class="text-xs text-emerald-100 mt-1 mb-4">تصميم وتنفيذ المهندس: عبدالله ناصف</p>
+      <div id="lock-err" class="hidden mb-3 p-2.5 rounded-xl bg-red-500/25 border border-red-300/50 text-red-100 text-xs font-bold"></div>
+      <input id="lock-code-in" type="text" dir="ltr" placeholder="DLT-Y365-XXXX-XXXX"
+        class="w-full px-4 py-3 rounded-2xl bg-white/15 border border-white/25 text-white placeholder-white/60 text-center font-mono text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-amber-300" />
+      <button onclick="activateByCode()" class="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-brandDark font-extrabold shadow transition mb-3">
+        تفعيل الاشتراك
+      </button>
+      <div class="border-t border-white/20 pt-3">
+        <div class="flex gap-2">
+          <input id="lock-owner-in" type="password" dir="ltr" placeholder="كلمة مرور المالك"
+            class="flex-1 px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/60 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-300" />
+          <button onclick="unlockAsOwnerFromLock()" class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-brandDark font-extrabold text-xs">
+            دخول المالك
+          </button>
+        </div>
+      </div>
+      <p class="text-[11px] text-emerald-200/80 mt-3">معرّف الجهاز: <span id="lock-dev-id" class="font-mono text-amber-200"></span></p>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-50 bg-brandDark text-white border-b border-amber-400/40 shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="goHome()">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-700 border border-amber-300/70 flex items-center justify-center font-black text-amber-200 text-xl shadow">Δ</div>
+          <div class="leading-tight">
+            <div class="flex items-center gap-2">
+              <span class="font-black text-lg text-amber-200 tracking-wide">DELTA</span>
+              <span id="conn-pill" onclick="event.stopPropagation(); toggleOnlineSim()"
+                class="cursor-pointer text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-300/50 text-emerald-200">
+                ● أونلاين
+              </span>
+            </div>
+            <div class="text-[10px] sm:text-[11px] text-emerald-100 font-semibold">تصميم وتنفيذ المهندس: عبدالله ناصف</div>
+          </div>
+        </div>
+        <button onclick="openGear()" title="الإعدادات"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-amber-300/50 text-amber-200 text-xs font-extrabold transition">
+          <span>⚙️</span>
+          <span>الإعدادات</span>
+        </button>
+      </div>
+
+      <!-- High-Contrast Dark Search Bar -->
+      <div class="relative">
+        <input id="global-search" type="search" oninput="onGlobalSearch(this.value)"
+          placeholder="ابحث في الأمراض، الحشرات، المواد الفعالة، الأحماض، المحاصيل..."
+          class="w-full pr-10 pl-4 py-2.5 rounded-2xl bg-slate-950 text-white placeholder-slate-400 border border-amber-400/50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400 shadow-inner" />
+        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-amber-300 pointer-events-none">🔍</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main id="app-main" class="max-w-7xl mx-auto px-3 sm:px-5 py-4"></main>
+
+  <script>
+    // =========================================================
+    // 1. SECURITY KEYS & CONSTANTS
+    // =========================================================
+    const KEYS = {
+      OWNER: 'QWERqwerQWER@@@111',
+      WIPE: 'ABDALLAHNASIF',
+      EXPORT_EMPTY: 'newnew',
+      EXPORT_FULL: 'lastlast',
+      DB: 'DELTA_LIVE_DB_V2',
+      LIC: 'DELTA_LIVE_LIC_V2',
+      DEV: 'DELTA_LIVE_DEV_V2'
+    };
+
+    const WEED_CROPS = [
+      'الأشجار', 'القمح', 'الذرة الشامية', 'الأرز', 'الشعير', 'الفول البلدي', 'الفول السوداني',
+      'القطن', 'قصب السكر', 'بنجر السكر', 'عباد الشمس', 'السمسم', 'البرسيم المصري', 'الفاصوليا',
+      'الطماطم', 'البطاطس', 'البصل', 'الثوم', 'الباذنجان', 'الفلفل', 'الخيار', 'الكوسة',
+      'البطيخ', 'الكنتالوب', 'البسلة الخضراء', 'اللوبيا الخضراء', 'البامية', 'الملوخية',
+      'السبانخ', 'الجرجير', 'الخس', 'الكرنب', 'القرنبيط', 'اللفت', 'الفجل', 'الجزر',
+      'البنجر الأحمر', 'البطاطا', 'القلقاس', 'الخرشوف', 'الفراولة'
+    ];
+
+    // =========================================================
+    // 2. PRE-POPULATED AGRICULTURAL DATABASE
+    // =========================================================
+    function buildSeedDB() {
+      return {
+        version: '2.0.0',
+        readOnly: false,
+        icons: [
+          { id: 'fungicides', title: 'المبيدات الفطرية والبكتيرية', icon: '🍄' },
+          { id: 'insecticides', title: 'المبيدات الحشرية', icon: '🪲' },
+          { id: 'mites', title: 'الأكاروس والعناكب', icon: '🕷️' },
+          { id: 'root_rot', title: 'أعفان الجذور', icon: '🌿' },
+          { id: 'nematodes', title: 'النيماتودا', icon: '🪱' },
+          { id: 'nutrients', title: 'المغذيات', icon: '🧪' },
+          { id: 'salinity', title: 'الملوحة', icon: '🧂' },
+          { id: 'fumigants', title: 'مدخنات التربة', icon: '💨' },
+          { id: 'adjuvants', title: 'الناشرات واللاصقات', icon: '🫧' },
+          { id: 'fertilizer_mix', title: 'خلط الأسمدة', icon: '⚗️' },
+          { id: 'amino_acids', title: 'الأحماض الأمينية', icon: '🧬' },
+          { id: 'herbicides', title: 'مبيدات الحشائش', icon: '🌾' }
+        ],
+        tables: {
+          fungicides: [
+            { target: 'البياض الزغبي', prev: 'مانكوزيب، مركبات النحاس، كلوروثالونيل، فوسفيت', cur: 'ميتالاكسيل، سيموكسانيل، ديميثومورف + أزوكسي ستروبين', products: [] },
+            { target: 'البياض الدقيقي', prev: 'كبريت زراعي ميكروني، أزوكسي ستروبين', cur: 'التريازولات (دايفينوكونازول، تيبوكونازول)، مايكلوبوتانيل', products: [] },
+            { target: 'الندوة المبكرة', prev: 'مانكوزيب، كلوروثالونيل، مركبات النحاس', cur: 'أزوكسي ستروبين + دايفينوكونازول، سيموكسانيل + بيراكلوستروبين', products: [] },
+            { target: 'الندوة المتأخرة', prev: 'مانكوزيب، كلوروثالونيل، مركبات النحاس', cur: 'ميتالاكسيل، سيموكسانيل، ديميثومورف، فوستيل ألومنيوم', products: [] },
+            { target: 'لفحة الساق الصمغية', prev: 'كلوروثالونيل، مانكوزيب', cur: 'أزوكسي ستروبين، دايفينوكونازول، ثيوفينات ميثيل', products: [] },
+            { target: 'تبقع الألترناريا', prev: 'مانكوزيب، كلوروثالونيل', cur: 'دايفينوكونازول، أزوكسي ستروبين، إيبروديون', products: [] },
+            { target: 'اللطعة الأرجوانية', prev: 'مانكوزيب، مركبات النحاس', cur: 'دايفينوكونازول، أزوكسي ستروبين، بوسكاليد', products: [] },
+            { target: 'التبقع الأسود', prev: 'مانكوزيب، كبريت زراعي', cur: 'دايفينوكونازول، أزوكسي ستروبين', products: [] },
+            { target: 'تبقع أوراق الألترناريا', prev: 'مانكوزيب، كلوروثالونيل', cur: 'دايفينوكونازول + أزوكسي ستروبين', products: [] },
+            { target: 'التبقع البني الألترناري', prev: 'مانكوزيب، كلوروثالونيل', cur: 'دايفينوكونازول، إيبروديون', products: [] },
+            { target: 'العفن الأسود الداخلي في الثمار', prev: 'مركبات النحاس، مانكوزيب', cur: 'أزوكسي ستروبين، فلوديوكسونيل', products: [] },
+            { target: 'العفن الأسود', prev: 'مركبات النحاس، كلوروثالونيل', cur: 'ثيوفينات ميثيل، كاربنيدازيم', products: [] },
+            { target: 'التبقع السبتوري', prev: 'مانكوزيب، كلوروثالونيل', cur: 'أزوكسي ستروبين، دايفينوكونازول', products: [] },
+            { target: 'التبقع السركسبوري', prev: 'مانكوزيب، كلوروثالونيل', cur: 'دايفينوكونازول، تيبوكونازول، أزوكسي ستروبين', products: [] },
+            { target: 'التبقع الزاوي', prev: 'هيدروكسيد النحاس، أوكسي كلوريد النحاس', cur: 'كاسوجامايسين، ستربتومايسين', products: [] },
+            { target: 'التبقع البني', prev: 'مانكوزيب', cur: 'التريازولات، أزوكسي ستروبين', products: [] },
+            { target: 'التبقع الرمادي في الطماطم', prev: 'كلوروثالونيل، مانكوزيب', cur: 'أزوكسي ستروبين، دايفينوكونازول', products: [] },
+            { target: 'التبقع الهلمنثوسبوري', prev: 'مانكوزيب', cur: 'تيبوكونازول، أزوكسي ستروبين', products: [] },
+            { target: 'التبقع الشبكي في الشعير', prev: 'معاملة بذور (كاربوكسين + ثيرام)', cur: 'أزوكسي ستروبين، دايفينوكونازول', products: [] },
+            { target: 'التبقع السكليتي', prev: 'كلوروثالونيل', cur: 'إيبروديون، ثيوفينات ميثيل', products: [] },
+            { target: 'التبقع الدائري في الفراولة', prev: 'مانكوزيب، مركبات النحاس', cur: 'أزوكسي ستروبين، بوسكاليد', products: [] },
+            { target: 'الصدأ الأسود على الساق', prev: 'كبريت زراعي، مانكوزيب', cur: 'التريازولات، أزوكسي ستروبين', products: [] },
+            { target: 'الصدأ البرتقالي', prev: 'مانكوزيب', cur: 'تيبوكونازول، دايفينوكونازول', products: [] },
+            { target: 'الصدأ الأصفر المخطط', prev: 'مانكوزيب', cur: 'أزوكسي ستروبين، التريازولات', products: [] },
+            { target: 'التفحم السائب', prev: 'معاملة بذور (كاربوكسين + ثيرام)', cur: 'تيبوكونازول (وقائي بالبذرة)', products: [] },
+            { target: 'التفحم المغطى', prev: 'معاملة بذور (كاربوكسين + ثيرام)', cur: '—', products: [] },
+            { target: 'التفحم العادي في الذرة', prev: 'معاملة بذور', cur: '—', products: [] },
+            { target: 'العفن الفحمي', prev: 'ثيوفينات ميثيل، كاربنيدازيم', cur: 'أزوكسي ستروبين', products: [] },
+            { target: 'العفن الرمادي (بوترايتس)', prev: 'كلوروثالونيل، كبريت زراعي', cur: 'إيبروديون، سيبيرودينيل + فلوديوكسونيل، بوسكاليد', products: [] },
+            { target: 'العفن الأبيض (سكليروتينيا)', prev: 'ثيوفينات ميثيل، كاربنيدازيم', cur: 'إيبروديون، فلوديوكسونيل، بوسكاليد', products: [] },
+            { target: 'الأنثراكنوز', prev: 'مانكوزيب، مركبات النحاس', cur: 'أزوكسي ستروبين، دايفينوكونازول', products: [] },
+            { target: 'العفن الأخضر والأزرق', prev: 'ثيوفينات ميثيل', cur: 'فلوديوكسونيل، كاربنيدازيم', products: [] },
+            { target: 'الجرب', prev: 'مركبات النحاس، كبريت زراعي', cur: 'دايفينوكونازول، مايكلوبوتانيل', products: [] },
+            { target: 'التبقع البكتيري', prev: 'هيدروكسيد النحاس، أوكسي كلوريد النحاس', cur: 'كاسوجامايسين، ستربتومايسين', products: [] },
+            { target: 'الذبول البكتيري', prev: 'مركبات النحاس، تعقيم تربة', cur: 'كاسوجامايسين، ستربتومايسين', products: [] },
+            { target: 'العفن الطري البكتيري', prev: 'أوكسي كلوريد النحاس', cur: 'ستربتومايسين، كاسوجامايسين', products: [] },
+            { target: 'اللفحة النارية', prev: 'هيدروكسيد النحاس', cur: 'ستربتومايسين، كاسوجامايسين', products: [] },
+            { target: 'التورم التاجي البكتيري', prev: 'تجنب الجروح، مركبات النحاس', cur: 'كاسوجامايسين (وقائي/تحجيمي)', products: [] }
+          ],
+          insecticides: [
+            { target: 'الحشرات القارضة (دودة ورق القطن، دودة اللوز)', prev: 'كلوربيريفوس، لامبادا سيهالوثرين', cur: 'سبينوساد، سبينتورام، إيمامكتين بنزوات، كلورانترانيليبرول، إندوكساكارب', products: [] },
+            { target: 'الديدان القارضة والخنافس الأرضية', prev: 'طعم سام مع ردة وعسل (كلوربيريفوس)، فيبرونيل محبب', cur: 'سقي تربة بـ كلوربيريفوس أو لامبادا سيهالوثرين', products: [] },
+            { target: 'صانعات الأنفاق', prev: 'سيرومازين', cur: 'أبامكتين، سبينوساد، سبينتورام، أسيتامبريد، ثياميثوكسام', products: [] },
+            { target: 'التوتا أبسيلوتا', prev: 'مصائد فيرمونية، لامبادا سيهالوثرين', cur: 'كلورانترانيليبرول، إندوكساكارب، إيمامكتين بنزوات، سبينتورام', products: [] },
+            { target: 'حفارات الساق والأفرع', prev: 'ألفا سايبرمثرين، كلوربيريفوس', cur: 'دلتامثرين، ثياميثوكسام، كلورانترانيليبرول، إندوكساكارب', products: [] },
+            { target: 'ذباب الفاكهة والخضر', prev: 'ملاثيون + مادة جاذبة، مصائد', cur: 'سبينوساد، دلتامثرين، سبينتورام، دايمثويت', products: [] },
+            { target: 'سوسة النخيل الحمراء', prev: 'مصائد فيرمونية، تعفير بدلتامثرين', cur: 'إيميداكلوبريد، فيبرونيل، كلوربيريفوس (حقن/رش غزير)', products: [] },
+            { target: 'المن', prev: 'أسيتامبريد، لامبادا سيهالوثرين', cur: 'إيميداكلوبريد، ثياميثوكسام، فلونيكاميد، سبيروتترامات، دينوتيفوران', products: [] },
+            { target: 'الذبابة البيضاء', prev: 'بيريبروكسيفين، أسيتامبريد', cur: 'دينوتيفوران، فلوبراديفورون، سبيروتترامات، سيانترانيليبرول، بيفنثرين', products: [] },
+            { target: 'الجاسيد', prev: 'لامبادا سيهالوثرين', cur: 'ثياميثوكسام، إيميداكلوبريد، دايمثويت، كلوربيريفوس', products: [] },
+            { target: 'البق الدقيقي', prev: 'زيت معدني صيفي', cur: 'سبيروتترامات، إيميداكلوبريد، كلوربيريفوس، دينوتيفوران', products: [] },
+            { target: 'الحشرة القشرية', prev: 'زيت معدني صيفي، بوبروفيزين', cur: 'كلوربيريفوس، ملاثيون، إيميداكلوبريد، ثياميثوكسام', products: [] },
+            { target: 'التربس', prev: 'لامبادا سيهالوثرين', cur: 'سبينوساد، سبينتورام، أبامكتين، إيمامكتين بنزوات، أسيتامبريد', products: [] }
+          ],
+          igr: [
+            { name: 'لوفينورون', active: 'مانع انسلاخ لليرقات (دودة ورق القطن، التوتا، صانعات الأنفاق)', products: [] },
+            { name: 'هيكسافلومورون', active: 'مانع انسلاخ ضد الديدان والحشرات القارضة', products: [] },
+            { name: 'بيريبروكسيفين', active: 'منظم نمو حشري / مانع فقس بيض الذبابة البيضاء والحشرات القشرية', products: [] },
+            { name: 'تيبوفينوزيد', active: 'مسرّع انسلاخ متخصص لحرشفيات الأجنحة', products: [] },
+            { name: 'ميتوكسي فينوزيد', active: 'مانع انسلاخ عالي الفاعلية ضد ديدان الأوراق والثمار', products: [] }
+          ],
+          mites: [
+            { group: 'مانع انسلاخ لجميع الأطوار', name: 'سبيروميسيفين', active: 'يؤثر على جميع أطوار العنكبوت الأحمر والأكاروسات', products: [] },
+            { group: 'مانع انسلاخ لجميع الأطوار', name: 'هيكسيازوكس', active: 'قاتل للبيض والحوريات (وقائي ممتاز)', products: [] },
+            { group: 'مانع انسلاخ لجميع الأطوار', name: 'إيتوكسازول', active: 'يوقف الانسلاخ لجميع الأطوار غير الكاملة', products: [] },
+            { group: 'مانع انسلاخ ما عدا الكاملة', name: 'كلوفنتيزين', active: 'قاتل للبيض والأطوار الأولى', products: [] },
+            { group: 'مانع انسلاخ ما عدا الكاملة', name: 'سبيروديكلوفين', active: 'فعال ضد أكاروس الصدأ والعنكبوت الأحمر', products: [] },
+            { group: 'مانع انسلاخ ما عدا الكاملة', name: 'أبامكتين', active: 'فعال ضد الحوريات والأفراد (ملامسة ومعدي)', products: [] },
+            { group: 'مانع انسلاخ ما عدا الكاملة', name: 'كلورفينابير', active: 'تأثير قوي على الأطوار المتحركة والبيض', products: [] },
+            { group: 'مانع انسلاخ ما عدا الكاملة', name: 'بيفينازات', active: 'ضربة سريعة لجميع الأطوار ما عدا الكاملة', products: [] },
+            { group: 'مانع تغذية ما عدا البيض', name: 'فينبوتاتين أوكسايد', active: 'يؤثر على الحوريات والأفراد الكاملة', products: [] },
+            { group: 'مانع تغذية ما عدا البيض', name: 'فينبيروكسيمات', active: 'إيقاف تغذية وموت سريع', products: [] },
+            { group: 'مانع تغذية ما عدا البيض', name: 'بيريدابين', active: 'مبيد أكاروسي سريع المفعول', products: [] },
+            { group: 'مانع تغذية ما عدا البيض', name: 'سيفلوميتوفين', active: 'متخصص ضد الأكاروسات والعناكب', products: [] }
+          ],
+          root_rot: [
+            { name: 'الفوزاريوم', active: 'ثيوفينات ميثيل، فلوديوكسونيل، بروبيكونازول، تيبوكونازول، كاربنيدازيم', products: [] },
+            { name: 'الفيرتسيليوم', active: 'ثيوفينات ميثيل، كاربنيدازيم، تيبوكونازول', products: [] },
+            { name: 'البيثيوم', active: 'ميتالاكسيل، ميفينوكسام، هيمكسازول، فوستيل ألومنيوم', products: [] },
+            { name: 'الفيتوفترا', active: 'ديميثومورف، ميفينوكسام، ميتالاكسيل، فوستيل ألومنيوم', products: [] },
+            { name: 'الرايزوكتونيا', active: 'أزوكسي ستروبين، فلوتونيل، فلوديوكسونيل', products: [] },
+            { name: 'خلطة جاهزة 1', active: 'ميتالاكسيل + هيمكسازول (حماية شاملة ضد البيثيوم والفيوزاريوم)', products: [] },
+            { name: 'خلطة جاهزة 2', active: 'ثيوفينات الميثيل + أزوكسي ستروبين (طيف واسع لأعفان الجذور والذبول)', products: [] }
+          ],
+          nematodes_post: [
+            { name: 'أوكساميل', active: 'أرضياً - رش ورقي - سائل في الري', products: [] },
+            { name: 'فيناميفوس', active: 'محبب مدفون - سائل في الري', products: [] },
+            { name: 'فوستيازات', active: 'حبيبات في التربة، مع ماء الري', products: [] },
+            { name: 'شيتوزان', active: 'رش أرضي - مبادر - دفن في التربة - نقع البذور', products: [] },
+            { name: 'أبامكتين', active: 'جميع الطرق (حقن بالري / معاملة)', products: [] },
+            { name: 'فلوبيرام', active: 'جميع الطرق (كفاءة عالية ضد النيماتودا)', products: [] },
+            { name: 'سبيروتترامات', active: 'رش ورقي فقط (ينتقل للأسفل للجذور)', products: [] }
+          ],
+          nematodes_pre: [
+            { name: 'إيثوبروفوس', active: 'حبيبات تدفن في التربة قبل الزراعة', products: [] },
+            { name: 'تيربوفوس', active: 'حبيبات تدفن في التربة قبل الزراعة', products: [] },
+            { name: 'ألديكارب', active: 'حبيبات تدفن في التربة قبل الزراعة', products: [] },
+            { name: 'كاربوفيوران', active: 'حبيبات تدفن في التربة قبل الزراعة', products: [] },
+            { name: 'فلوتسلفون', active: 'جميع الطرق قبل الزراعة فقط', products: [] },
+            { name: 'تيوكسازافين', active: 'في التربة قبل الزراعة فقط / معاملة بذور', products: [] }
+          ],
+          nutrients: [
+            { name: 'NPK متوازن', active: 'نمو خضري وتكوين عام متوازن', products: [] },
+            { name: 'عالي الفوسفور', active: 'تأسيس جذور وتنشيط التزهير والعقد', products: [] },
+            { name: 'عالي البوتاسيوم', active: 'تحجيم وتلوين الثمار ورفع السكريات', products: [] },
+            { name: 'كالسيوم + بورون', active: 'صلابة الثمار ومنع التنفيل وتقوية الجدر', products: [] },
+            { name: 'عناصر صغرى مخلّبة', active: 'علاج نقص الحديد والزنك والمنجنيز', products: [] }
+          ],
+          salinity: [
+            { name: 'الجبس الزراعي (CaSO4)', active: 'يمد التربة بالكالسيوم الذي يطرد الصوديوم (يُنشر قبل الزراعة)', products: [] },
+            { name: 'نترات الكالسيوم / كلوريد الكالسيوم', active: 'إزاحة أملاح الصوديوم الضارة مع ماء الري', products: [] },
+            { name: 'حامض الكبريتيك', active: 'خفض حموضة التربة وإذابة الكالسيوم غير الذائب لغسيل الأملاح', products: [] },
+            { name: 'حامض الفسفوريك', active: 'خفض pH التربة وإتاحة الفوسفور والكالسيوم', products: [] },
+            { name: 'حامض النيتريك', active: 'خفض pH مياه الري وتنظيف النقاطات وإذابة الكالسيوم', products: [] },
+            { name: 'الكبريت الميكروني والحبيبي', active: 'يتحلل بكتيرياً إلى حامض كبريتيك لخفض pH وتيسير العناصر', products: [] },
+            { name: 'الهيوميك أسيد', active: 'مخلب طبيعي للعناصر، يحسن الاحتفاظ بالماء ويقلل صدمة الملوحة', products: [] },
+            { name: 'الفولفيك أسيد', active: 'ينشط البكتيريا النافعة ويسرّع امتصاص العناصر تحت ظروف الملوحة', products: [] }
+          ],
+          fumigants: [
+            { name: 'ميتام صوديوم', active: 'سائل يضاف قبل الزراعة بـ 2-3 أسابيع مع ري غزير وتغطية بالبلاستيك', products: [] },
+            { name: 'ميتام بوتاسيوم', active: 'سائل تعقيم تربة واسع الطيف قبل الزراعة', products: [] },
+            { name: 'دازوميت', active: 'حبيبات تنشر وتخلط بالتربة ثم تروى وتغطى بالبلاستيك', products: [] },
+            { name: 'ثنائي كلوروبروبين', active: 'سائل يحقن في التربة قبل الزراعة (متخصص جداً ضد النيماتودا)', products: [] },
+            { name: 'كلوروبيكرين', active: 'سائل يحقن مع تغطية بالبلاستيك لتعقيم التربة ضد الفطريات', products: [] },
+            { name: 'ثنائي ميثيل ثاني الكبريتيد (DMDS)', active: 'سائل يحقن في التربة ويغطى بالبلاستيك لمكافحة النيماتودا والحشائش', products: [] }
+          ],
+          adjuvants: [
+            { name: 'مواد ناشرة سيليكونية (أورجانوسيليكون)', active: 'تقليل التوتر السطحي لانتشار فوري للرش على الأوراق الشمعية', products: [] },
+            { name: 'مواد لاصقة', active: 'تثبيت محلول الرش على سطح النبات ومنع غسيله بالأمطار والندى', products: [] },
+            { name: 'خافضات التوتر السطحي', active: 'تحسين تغطية المبيدات والمغذيات داخل الأنسجة النباتية', products: [] },
+            { name: 'معدلات حموضة (pH Buffers)', active: 'ضبط حموضة ماء الرش لحماية المبيدات من التحلل القلوي', products: [] }
+          ],
+          amino_acids: [
+            { name: 'حمض الجلوتاميك', use: 'تنشيط التمثيل الغذائي وزيادة امتصاص النيتروجين وتكوين الأحماض الأخرى', products: [] },
+            { name: 'حمض الأسبارتيك', use: 'زيادة إنتاج الطاقة داخل النبات وتحسين الإنبات وعقد الثمار', products: [] },
+            { name: 'البرولين', use: 'مقاومة الإجهاد المائي والحراري والملوحة وتنشيط حبوب اللقاح', products: [] },
+            { name: 'الأرجينين', use: 'تحفيز انقسام الخلايا وبناء هرمونات النمو ومقاومة الإجهاد', products: [] },
+            { name: 'التريبتوفان', use: 'بناء هرمون الأوكسين الطبيعي وتنشيط استطالة الخلايا والجذور', products: [] },
+            { name: 'الميثيونين', use: 'تحفيز تكوين الإيثيلين الطبيعي وتحسين نضج وتلوين الثمار', products: [] },
+            { name: 'الليسين', use: 'تنشيط البناء الضوئي وتكوين الكلوروفيل وتحمل العطش', products: [] },
+            { name: 'الجليسين', use: 'عنصر أساسي في تكوين الكلوروفيل وتخليب العناصر الصغرى', products: [] },
+            { name: 'السيستين', use: 'دعم الإنزيمات النباتية وزيادة مقاومة الأمراض والإجهاد التأكسدي', products: [] },
+            { name: 'الألانين', use: 'تخليق الكلوروفيل وتحسين حيوية النبات تحت ظروف البرودة', products: [] },
+            { name: 'الفالين', use: 'تعزيز سرعة نمو البذور وتقوية المجموع الجذري', products: [] },
+            { name: 'الثريونين', use: 'تحسين تحمل النبات للظروف الجوية المتقلبة ورفع جودة المحصول', products: [] },
+            { name: 'السيرين', use: 'تنظيم فتح وغلق الثغور وتكوين الكلوروفيل والهرمونات', products: [] },
+            { name: 'الهيستيدين', use: 'تنظيم عملية النضج ونقل العناصر الغذائية داخل الأنسجة', products: [] },
+            { name: 'الفينيل ألانين', use: 'بناء اللجنين لتقوية جدر الخلايا وزيادة صلابة الثمار', products: [] },
+            { name: 'التيروزين', use: 'رفع المناعة الطبيعية للنبات وتحسين التمثيل الضوئي', products: [] }
+          ]
+        },
+        mixMatrix: {
+          rows: ['يوريا', 'نترات كالسيوم', 'سلفات بوتاسيوم', 'فوسفور (MAP)'],
+          cols: ['يوريا', 'نترات كالسيوم', 'سلفات بوتاسيوم', 'فوسفور (MAP)'],
+          cells: { '0_0': '✅', '1_2': '❌', '1_3': '❌', '2_1': '❌', '3_1': '❌' }
+        },
+        herbicides: {},
+        codes: [],
+        clients: [],
+        blacklist: []
+      };
+    }
+
+    // =========================================================
+    // 3. STATE, STORAGE & NAVIGATION
+    // =========================================================
+    let db = buildSeedDB();
+    let isOwner = true;
+    let simOffline = false;
+    let navStack = [{ view: 'home', params: {} }];
+    let devId = '';
+
+    function initApp() {
+      try {
+        devId = localStorage.getItem(KEYS.DEV) || ('DEV-' + Math.random().toString(36).slice(2, 8).toUpperCase());
+        localStorage.setItem(KEYS.DEV, devId);
+        const saved = localStorage.getItem(KEYS.DB);
+        if (saved) db = { ...buildSeedDB(), ...JSON.parse(saved) };
+      } catch (e) {
+        console.warn('Storage init fallback', e);
+      }
+      updateConnPill();
+      render();
+    }
+
+    function saveDB() {
+      try {
+        localStorage.setItem(KEYS.DB, JSON.stringify(db));
+      } catch (e) {
+        toast('تعذر الحفظ المحلي (المساحة ممتلئة)', 'err');
+      }
+    }
+
+    function isOnlineNow() { return navigator.onLine && !simOffline; }
+
+    function canEdit() {
+      if (db.readOnly) { toast('وضع القراءة فقط مُفعّل حالياً', 'warn'); return false; }
+      if (!isOnlineNow()) { toast('يجب الاتصال بالإنترنت لتنفيذ التعديلات أو التحديثات', 'err'); return false; }
+      return true;
+    }
+
+    function toggleOnlineSim() {
+      simOffline = !simOffline;
+      updateConnPill();
+      toast(simOffline ? 'تم التبديل إلى وضع أوفلاين (تصفح فقط)' : 'تم التبديل إلى وضع أونلاين', 'info');
+    }
+
+    function updateConnPill() {
+      const p = document.getElementById('conn-pill');
+      if (!p) return;
+      p.textContent = isOnlineNow() ? '● أونلاين' : '● أوفلاين';
+      p.className = isOnlineNow()
+        ? 'cursor-pointer text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-300/50 text-emerald-200'
+        : 'cursor-pointer text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/35 border border-red-300/60 text-red-100';
+    }
+
+    function pushNav(view, params = {}) {
+      navStack.push({ view, params });
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goBack() {
+      if (navStack.length > 1) navStack.pop();
+      else navStack = [{ view: 'home', params: {} }];
+      render();
+    }
+
+    function goHome() {
+      navStack = [{ view: 'home', params: {} }];
+      const s = document.getElementById('global-search');
+      if (s) s.value = '';
+      render();
+    }
+
+    function toast(msg, type = 'info') {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      const cls = {
+        ok: 'bg-emerald-700 border-emerald-300 text-white',
+        err: 'bg-red-700 border-red-300 text-white',
+        warn: 'bg-amber-600 border-amber-200 text-white',
+        info: 'bg-brandDark border-amber-300/70 text-amber-100'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold text-center fade-in ${cls[type] || cls.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function openModal(html) {
+      const m = document.getElementById('modal-bg');
+      m.innerHTML = `<div class="card-lux w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl p-4 sm:p-6 fade-in">${html}</div>`;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal() {
+      const m = document.getElementById('modal-bg');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      m.innerHTML = '';
+    }
+
+    // =========================================================
+    // 4. ROUTER & VIEWS
+    // =========================================================
+    function render() {
+      const main = document.getElementById('app-main');
+      const cur = navStack[navStack.length - 1];
+      if (!main || !cur) return;
+
+      if (cur.view === 'home') return renderHome(main);
+      if (cur.view === 'search') return renderSearch(main, cur.params.q || '');
+      if (cur.view === 'sec') return renderSection(main, cur.params.id);
+      if (cur.view === 'weed_stage') return renderWeedStages(main, cur.params.crop);
+      if (cur.view === 'weed_list') return renderWeedList(main, cur.params.crop, cur.params.stage);
+    }
+
+    function headerBar(title, icon) {
+      return `
+        <div class="card-lux rounded-2xl p-3 mb-4 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-2xl shrink-0">${icon}</span>
+            <h2 class="font-extrabold text-sm sm:text-base text-brandDark truncate">${title}</h2>
+          </div>
+          <button onclick="goBack()" class="shrink-0 px-3.5 py-2 rounded-xl bg-brandDark text-amber-200 hover:bg-brandMid text-xs font-extrabold shadow transition">
+            رجوع ↩
+          </button>
+        </div>
+      `;
+    }
+
+    function renderHome(el) {
+      el.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 fade-in">
+          ${db.icons.map(ic => `
+            <button onclick="pushNav('sec', { id: '${ic.id}' })"
+              class="card-lux rounded-3xl p-5 flex flex-col items-center justify-center gap-2.5 text-center hover:scale-[1.03] hover:border-amber-400 active:scale-[0.98] transition min-h-[118px]">
+              <span class="text-4xl">${ic.icon}</span>
+              <span class="font-extrabold text-xs sm:text-sm text-brandDark leading-snug">${ic.title}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function onGlobalSearch(q) {
+      const val = (q || '').trim();
+      if (!val) {
+        if (navStack[navStack.length - 1].view === 'search') goHome();
+        return;
+      }
+      if (navStack[navStack.length - 1].view === 'search') {
+        navStack[navStack.length - 1].params.q = val;
+        render();
+      } else {
+        pushNav('search', { q: val });
+      }
+    }
+
+    function renderSearch(el, q) {
+      const ql = q.toLowerCase();
+      const fg = (db.tables.fungicides || []).filter(r => `${r.target} ${r.prev} ${r.cur}`.toLowerCase().includes(ql));
+      const ins = (db.tables.insecticides || []).filter(r => `${r.target} ${r.prev} ${r.cur}`.toLowerCase().includes(ql));
+      const aa = (db.tables.amino_acids || []).filter(r => `${r.name} ${r.use}`.toLowerCase().includes(ql));
+      const cr = WEED_CROPS.filter(c => c.toLowerCase().includes(ql));
+
+      el.innerHTML = `
+        ${headerBar(`نتائج البحث: "${q}"`, '🔍')}
+        <div class="space-y-3">
+          ${fg.length ? `<div class="card-lux rounded-2xl p-4"><div class="font-extrabold text-xs text-brandMid mb-2">المبيدات الفطرية والبكتيرية (${fg.length})</div>${fg.map(x => `<div onclick="pushNav('sec',{id:'fungicides'})" class="p-2 border-b text-xs cursor-pointer"><b>${x.target}</b> — ${x.prev} / ${x.cur}</div>`).join('')}</div>` : ''}
+          ${ins.length ? `<div class="card-lux rounded-2xl p-4"><div class="font-extrabold text-xs text-brandMid mb-2">المبيدات الحشرية (${ins.length})</div>${ins.map(x => `<div onclick="pushNav('sec',{id:'insecticides'})" class="p-2 border-b text-xs cursor-pointer"><b>${x.target}</b> — ${x.cur}</div>`).join('')}</div>` : ''}
+          ${aa.length ? `<div class="card-lux rounded-2xl p-4"><div class="font-extrabold text-xs text-brandMid mb-2">الأحماض الأمينية (${aa.length})</div>${aa.map(x => `<div onclick="pushNav('sec',{id:'amino_acids'})" class="p-2 border-b text-xs cursor-pointer"><b>${x.name}</b> — ${x.use}</div>`).join('')}</div>` : ''}
+          ${cr.length ? `<div class="card-lux rounded-2xl p-4"><div class="font-extrabold text-xs text-brandMid mb-2">محاصيل الحشائش (${cr.length})</div><div class="flex flex-wrap gap-2">${cr.map(c => `<button onclick="pushNav('weed_stage',{crop:'${c}'})" class="px-3 py-1.5 rounded-xl bg-amber-100 text-xs font-bold">🌾 ${c}</button>`).join('')}</div></div>` : ''}
+          ${!fg.length && !ins.length && !aa.length && !cr.length ? `<div class="card-lux rounded-2xl p-8 text-center text-sm text-slate-500">لا توجد نتائج مطابقة</div>` : ''}
+        </div>
+      `;
+    }
+
+    function renderSection(el, id) {
+      const ic = db.icons.find(x => x.id === id);
+      if (!ic) return goHome();
+
+      if (id === 'fungicides') return renderThreeCol(el, ic, 'fungicides', 'المرض المستهدف', 'وقائي', 'علاجي');
+      if (id === 'insecticides') return renderInsecticides(el, ic);
+      if (id === 'mites') return renderMites(el, ic);
+      if (id === 'nematodes') return renderNematodes(el, ic);
+      if (id === 'fertilizer_mix') return renderMixMatrix(el, ic);
+      if (id === 'amino_acids') return renderAmino(el, ic);
+      if (id === 'herbicides') return renderHerbicides(el, ic);
+      return renderSimpleTable(el, ic, id);
+    }
+
+    function renderThreeCol(el, ic, key, c1, c2, c3) {
+      const rows = db.tables[key] || [];
+      el.innerHTML = `
+        ${headerBar(ic.title, ic.icon)}
+        <div class="card-lux rounded-3xl p-3 sm:p-5">
+          <div class="flex flex-wrap justify-between gap-2 mb-3">
+            <input type="search" oninput="filterRows(this,'tb-${key}')" placeholder="تصفية سريعة داخل الجدول..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-emerald-200 text-sm" />
+            <button onclick="openAddThreeCol('${key}')" class="px-4 py-2 rounded-xl bg-brandMid text-white text-xs font-bold">+ إضافة صف</button>
+          </div>
+          <div class="table-scroll rounded-2xl border border-emerald-200">
+            <table class="w-full text-sm text-right">
+              <thead class="bg-brandDark text-amber-200 text-xs">
+                <tr><th class="p-3">${c1}</th><th class="p-3">${c2}</th><th class="p-3">${c3}</th><th class="p-3 text-center">المنتجات</th></tr>
+              </thead>
+              <tbody id="tb-${key}" class="divide-y divide-emerald-100">
+                ${rows.map((r, i) => `
+                  <tr class="hover:bg-emerald-50/70">
+                    <td class="p-3 font-extrabold text-brandDark cursor-pointer" onclick="openProducts('${key}',${i})">${r.target}</td>
+                    <td class="p-3 text-xs sm:text-sm cursor-pointer" onclick="editCell('${key}',${i},'prev','${c2}')">${r.prev || '—'}</td>
+                    <td class="p-3 text-xs sm:text-sm cursor-pointer" onclick="editCell('${key}',${i},'cur','${c3}')">${r.cur || '—'}</td>
+                    <td class="p-3 text-center whitespace-nowrap">
+                      <button onclick="openProducts('${key}',${i})" class="px-2.5 py-1 rounded-lg bg-amber-100 text-brandDark text-xs font-bold">(${(r.products||[]).length}) +</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInsecticides(el, ic) {
+      const rows = db.tables.insecticides || [];
+      const igr = db.tables.igr || [];
+      el.innerHTML = `
+        ${headerBar(ic.title, ic.icon)}
+        <div class="space-y-5">
+          <div class="card-lux rounded-3xl p-3 sm:p-5">
+            <div class="flex justify-between items-center mb-3">
+              <h3 class="font-extrabold text-sm text-brandDark">جدول المبيدات الحشرية</h3>
+              <button onclick="openAddThreeCol('insecticides')" class="px-3.5 py-2 rounded-xl bg-brandMid text-white text-xs font-bold">+ إضافة حشرة</button>
+            </div>
+            <div class="table-scroll rounded-2xl border border-emerald-200">
+              <table class="w-full text-sm text-right">
+                <thead class="bg-brandDark text-amber-200 text-xs">
+                  <tr><th class="p-3">الحشرة المستهدفة</th><th class="p-3">وقائي / ملامسة</th><th class="p-3">علاجي / جهازي</th><th class="p-3 text-center">المنتجات</th></tr>
+                </thead>
+                <tbody class="divide-y divide-emerald-100">
+                  ${rows.map((r, i) => `
+                    <tr class="hover:bg-emerald-50/70">
+                      <td class="p-3 font-extrabold text-brandDark cursor-pointer" onclick="openProducts('insecticides',${i})">${r.target}</td>
+                      <td class="p-3 text-xs sm:text-sm cursor-pointer" onclick="editCell('insecticides',${i},'prev','وقائي / ملامسة')">${r.prev || '—'}</td>
+                      <td class="p-3 text-xs sm:text-sm cursor-pointer" onclick="editCell('insecticides',${i},'cur','علاجي / جهازي')">${r.cur || '—'}</td>
+                      <td class="p-3 text-center"><button onclick="openProducts('insecticides',${i})" class="px-2.5 py-1 rounded-lg bg-amber-100 text-brandDark text-xs font-bold">(${(r.products||[]).length}) +</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card-lux rounded-3xl p-3 sm:p-5 border-2 border-amber-400/70">
+            <div class="flex justify-between items-center mb-3">
+              <h3 class="font-extrabold text-sm text-amber-800">موانع الانسلاخ (قسم مستقل)</h3>
+              <button onclick="openAddSimple('igr')" class="px-3.5 py-2 rounded-xl bg-amber-500 text-brandDark text-xs font-extrabold">+ إضافة مادة</button>
+            </div>
+            <div class="table-scroll rounded-2xl border border-amber-300">
+              <table class="w-full text-sm text-right">
+                <thead class="bg-amber-600 text-white text-xs">
+                  <tr><th class="p-3">المادة الفعالة</th><th class="p-3">الاستخدام / الآلية</th><th class="p-3 text-center">المنتجات</th></tr>
+                </thead>
+                <tbody class="divid
